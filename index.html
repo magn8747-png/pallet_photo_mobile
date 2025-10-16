@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Supplier Photo Uploader</title>
+  <title>Supplier Photo Uploader (Camera Only)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -23,17 +23,17 @@
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;
       background: radial-gradient(1200px 800px at 10% 0%, #0e1530, #080c1a) fixed;
       color: var(--text);
-      display: grid;
-      place-items: start stretch;
       min-height: 100vh;
       min-height: 100dvh;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      display: grid; place-items: start stretch;
     }
     .container { width: min(680px, 94vw); margin: 0 auto; padding: 16px 0 32px; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
     h1 { font-size: clamp(1.25rem, 5vw, 1.6rem); margin: 0; letter-spacing: .2px; }
     .card { background: linear-gradient(180deg, #1a2242, #101831); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; border: 1px solid rgba(255,255,255,.06); }
     label { display: block; font-weight: 600; color: var(--muted); margin-bottom: 8px; font-size: 0.95rem; }
+
     select, input[type="text"], button {
       width: 100%;
       border-radius: 14px;
@@ -54,28 +54,30 @@
     @media (min-width: 720px) { .row.two { grid-template-columns: 1fr 1fr; } }
     .hint { color: var(--muted); font-size: .95rem; }
     .muted { color: var(--muted); }
-    .pill { display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:8px 12px; background:#0e1430; border:1px solid rgba(255,255,255,.08); font-size:.9rem }
     .progress { width: 100%; height: 12px; background: #0c1230; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,.08); }
     .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #7fc6ff); transition: width .15s ease; }
     .actions { display: flex; gap: 10px; }
     .actions.stack { flex-direction: column; }
-    .actions.sticky { position: sticky; bottom: 0; left: 0; right: 0; padding-top: 10px; background: linear-gradient(180deg, transparent, rgba(8,12,26,.9) 30%); backdrop-filter: blur(4px); }
-    video, canvas, img.preview { width: 100%; border-radius: 16px; background: #020618; border: 1px solid rgba(255,255,255,.06); aspect-ratio: 4/3; object-fit: cover; }
+    video, canvas, img.preview {
+      width: 100%; border-radius: 16px; background: #020618;
+      border: 1px solid rgba(255,255,255,.06); aspect-ratio: 4/3; object-fit: cover;
+    }
     footer { margin-top: 20px; color: var(--muted); font-size: .95rem; text-align: center; }
     .meta { display:flex; gap:8px; flex-wrap:wrap; font-size:.9rem; color:#a9bee6 }
     .tag { display:inline-block; padding:4px 8px; border-radius:8px; background:#10204a; border:1px solid rgba(255,255,255,.08); color:#a9bee6; font-size:.8rem }
     .btn.full { width: 100%; }
+    .warn { background:#2a1b1b; border:1px solid #5a2a2a; color:#ffd2d2; padding:10px 12px; border-radius:12px; margin-top:8px; display:none; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Supplier Photo Uploader</h1>
-      <span class="pill">Mobile friendly</span>
+      <span class="hint">Camera-only version</span>
     </header>
 
     <section class="card" aria-labelledby="capture-title">
-      <h2 id="capture-title" style="margin-top:0; font-size:1.15rem">Choose supplier & add a photo</h2>
+      <h2 id="capture-title" style="margin-top:0; font-size:1.15rem">Choose supplier & take a photo</h2>
 
       <div class="row">
         <div>
@@ -92,16 +94,16 @@
       </div>
 
       <div class="row" style="margin-top: 8px">
-        <button class="btn ghost full" id="startCamera">Use camera</button>
-        <label class="btn ghost full" for="fileInput" style="display:inline-flex; align-items:center; justify-content:center; cursor:pointer">Upload from device</label>
-        <input id="fileInput" type="file" accept="image/*" capture="environment" style="display:none" />
+        <button class="btn primary full" id="startCamera">Use camera</button>
+        <div id="httpsWarn" class="warn">Camera requires HTTPS or localhost. Please host this page on a secure URL.</div>
       </div>
 
       <div id="cameraArea" style="margin-top:12px; display:none">
-        <video id="video" playsinline></video>
+        <!-- playsinline/autoplay/muted help iOS show the stream after a user gesture -->
+        <video id="video" playsinline muted autoplay></video>
         <div class="actions" style="margin-top:10px">
           <button class="btn" id="stopCamera">Stop</button>
-          <button class="btn primary" id="takePhoto">Take photo</button>
+          <button class="btn ghost" id="takePhoto">Take photo</button>
         </div>
         <canvas id="canvas" style="display:none"></canvas>
       </div>
@@ -109,7 +111,7 @@
       <div id="previewArea" style="margin-top:12px; display:none">
         <img id="previewImg" class="preview" alt="Preview" />
         <div class="meta" id="imgMeta"></div>
-        <div class="actions sticky stack" style="margin-top:10px">
+        <div class="actions stack" style="margin-top:10px">
           <button class="btn ghost full" id="clearPreview">Clear</button>
           <button class="btn primary full" id="uploadBtn">Upload</button>
         </div>
@@ -124,7 +126,7 @@
     </section>
 
     <footer>
-      <p class="muted">Optimized for phones: big buttons, safe areas, and reduced thumb travel.</p>
+      <p class="muted">Tip: On iOS/Android, camera only works over HTTPS (Netlify/Vercel/GitHub Pages).</p>
     </footer>
   </div>
 
@@ -135,7 +137,6 @@
     const MAX_DIMENSION = 1600;
     const JPEG_QUALITY = 0.82;
 
-    // Your defaults (make sure they show up)
     const DEFAULT_SUPPLIERS = [
       "Axe Food",
       "Coop",
@@ -152,7 +153,6 @@
       startCamera: document.getElementById('startCamera'),
       stopCamera: document.getElementById('stopCamera'),
       takePhoto: document.getElementById('takePhoto'),
-      fileInput: document.getElementById('fileInput'),
       cameraArea: document.getElementById('cameraArea'),
       video: document.getElementById('video'),
       canvas: document.getElementById('canvas'),
@@ -164,7 +164,8 @@
       status: document.getElementById('status'),
       progressBar: document.getElementById('progressBar'),
       statusText: document.getElementById('statusText'),
-      doneMsg: document.getElementById('doneMsg')
+      doneMsg: document.getElementById('doneMsg'),
+      httpsWarn: document.getElementById('httpsWarn')
     };
 
     let stream = null;
@@ -181,33 +182,58 @@
       const saved = JSON.parse(localStorage.getItem('suppliers') || '[]').filter(Boolean);
       const suppliers = [...new Set([...DEFAULT_SUPPLIERS, ...saved])].sort((a,b)=>a.localeCompare(b));
       let options = '<option value="" disabled selected>Select a supplier</option>';
-      if (suppliers.length) {
-        options += suppliers.map(s => `<option value="${s}">${s}</option>`).join('');
-      } else {
-        options += '<option value="" disabled>(No suppliers yet)</option>';
-      }
+      options += suppliers.map(s => `<option value="${s}">${s}</option>`).join('');
       els.supplier.innerHTML = options;
-      console.log("Suppliers loaded:", suppliers);
     }
-
-    els.newSupplier.addEventListener('change', () => {
-      const name = els.newSupplier.value.trim(); if (!name) return;
-      const saved = JSON.parse(localStorage.getItem('suppliers') || '[]');
-      if (!saved.includes(name)) { saved.push(name); localStorage.setItem('suppliers', JSON.stringify(saved)); }
-      initSuppliers(); els.supplier.value = name; els.newSupplier.value = '';
-    });
 
     async function startCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
-        els.video.srcObject = stream; await els.video.play(); els.cameraArea.style.display = '';
-        els.cameraArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } catch (err) {
-        alert('Could not access camera. You can still upload from device.');
-        console.error(err);
+      // Camera requires secure context
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        els.httpsWarn.style.display = '';
+      } else {
+        els.httpsWarn.style.display = 'none';
       }
+
+      // Stop any previous stream (helps on iOS)
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+      // Try exact environment first, then fall back to ideal
+      const tryConstraints = async (constraints) => {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      };
+
+      const attempts = [
+        { video: { facingMode: { exact: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+        { video: true }
+      ];
+
+      for (const c of attempts) {
+        try {
+          stream = await tryConstraints(c);
+          break;
+        } catch (e) {
+          console.warn('getUserMedia failed for constraints', c, e);
+        }
+      }
+
+      if (!stream) {
+        alert('Could not access camera. Please check permissions and that you are on HTTPS.');
+        return;
+      }
+
+      els.video.srcObject = stream;
+      try { await els.video.play(); } catch (e) { console.warn('video.play() rejected', e); }
+      els.cameraArea.style.display = '';
+      els.cameraArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); } stream = null; els.cameraArea.style.display = 'none'; }
+
+    function stopCamera() {
+      if (stream) { stream.getTracks().forEach(t => t.stop()); }
+      stream = null;
+      els.cameraArea.style.display = 'none';
+    }
+
     function takePhoto() {
       if (!stream) return;
       const w = els.video.videoWidth || 1280; const h = els.video.videoHeight || 960;
@@ -215,10 +241,6 @@
       const ctx = els.canvas.getContext('2d'); ctx.drawImage(els.video, 0, 0, w, h);
       els.canvas.toBlob(async blob => { const resized = await downscale(blob); showPreview(resized); }, 'image/jpeg', 0.9);
     }
-
-    els.fileInput.addEventListener('change', async () => {
-      const file = els.fileInput.files[0]; if (!file) return; const resized = await downscale(file); showPreview(resized);
-    });
 
     async function downscale(blob) {
       const img = await createImageBitmap(blob).catch(async () => {
@@ -245,7 +267,7 @@
       const supplierSlug = slugify(supplier);
       const filename = `${supplierSlug}-${ts}.jpg`;
       els.imgMeta.innerHTML = `<span class="tag">~${kb} KB</span> <span class="tag">${filename}</span>`;
-      els.uploadBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('uploadBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     els.clearPreview.addEventListener('click', () => {
@@ -253,12 +275,10 @@
     });
 
     els.uploadBtn.addEventListener('click', async () => {
-      if (!currentBlob) return alert('Please take or choose a photo first.');
+      if (!currentBlob) return alert('Please take a photo first.');
       if (!els.supplier.value) return alert('Please select or add a supplier first.');
       const supplier = els.supplier.value;
-
-      const now = new Date();
-      const ts = now.toLocaleString('sv-SE', { timeZone: 'Europe/Copenhagen' }).replace(' ', '_').replace(/[:]/g, '-');
+      const ts = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Copenhagen' }).replace(' ', '_').replace(/[:]/g, '-');
       const supplierSlug = slugify(supplier || 'unknown');
       const filename = `${supplierSlug}-${ts}.jpg`;
 
@@ -286,7 +306,7 @@
               els.progressBar.style.width = '100%';
               els.previewArea.style.display = 'none';
               currentBlob = null;
-              els.doneMsg.display = '';
+              els.doneMsg.style.display = '';
               window.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
               console.error('Upload failed', xhr.status, xhr.responseText);
@@ -309,10 +329,13 @@
       }
     });
 
-    // Ensure init after DOM is ready
-    document.addEventListener('DOMContentLoaded', initSuppliers);
+    // Wire up
+    document.getElementById('startCamera').addEventListener('click', startCamera);
+    document.getElementById('stopCamera').addEventListener('click', stopCamera);
+    document.getElementById('takePhoto').addEventListener('click', takePhoto);
 
-    // Extra safety: also call immediately if already parsed
+    // Init
+    document.addEventListener('DOMContentLoaded', initSuppliers);
     if (document.readyState !== 'loading') initSuppliers();
   </script>
 </body>
